@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 
 
 // This is the first Activity launched when the app opens.
@@ -64,6 +65,14 @@ fun MainMenuScreen(
     // This variable controls the High Scores dialog.
     var showScores by remember {
         mutableStateOf(false)
+    }
+
+    // Get the android context to access internal storage.
+    val context = LocalContext.current
+
+    // Store the scores that will appear in the Hall of Records.
+    var highScores by remember {
+        mutableStateOf<List<Double>>(emptyList())
     }
 
     // Inspired in Zelda games colors.
@@ -183,6 +192,9 @@ fun MainMenuScreen(
 
                 // Show High Scores dialog.
                 onClick = {
+                    // Read the latest scores from the local file.
+                    highScores = ScoreStorage.loadScores(context)
+                    // Open the Hall of Records.
                     showScores = true
                 },
 
@@ -264,9 +276,32 @@ fun MainMenuScreen(
             },
 
             text = {
-                Text(
-                    "Your best completion times will " + "appear here in the future!"
-                )
+                // Display a message if the player has no saved scores.
+                if (highScores.isEmpty()) {
+
+                    Text("No records yet. Complete the maze" +
+                    " to save your first time!")
+
+                } else {
+
+                    // Display the five fastest completion times.
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+
+                        highScores.forEachIndexed { index, score ->
+
+                            Text(
+                                text = String.format(
+                                    java.util.Locale.US,
+                                    "%d. %.1f seconds",
+                                    index + 1,
+                                    score
+                                )
+                            )
+                        }
+                    }
+                }
             },
 
             confirmButton = {

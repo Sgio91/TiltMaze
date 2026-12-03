@@ -31,6 +31,14 @@ class ResultsActivity : ComponentActivity() {
             "GAME_TIME", 0.0
         )
 
+        // Save the completion time when the Results screen opens.
+        // Only save when this is a new result, not a scree recreation.
+        if (savedInstanceState == null &&
+            intent.hasExtra("GAME_TIME")
+            ) {
+            ScoreStorage.saveScore(this, gameTime)
+        }
+
         // Display the compose interface.
         setContent {
 
