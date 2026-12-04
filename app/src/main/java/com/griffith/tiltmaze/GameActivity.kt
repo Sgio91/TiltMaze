@@ -1,3 +1,4 @@
+
 // Sergio Alves Da Silva Student Number: 3139115
 package com.griffith.tiltmaze
 
@@ -23,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 
 // The GameActivity also implements SensorEventListener, this allows it to receive updates from the accelerometer.
@@ -40,6 +44,11 @@ class GameActivity : ComponentActivity(), SensorEventListener {
 
     // Store whether the game is currently paused.
     private var isGamePaused = false
+
+    // Store the selected movement mode.
+    // false = Tilt Controls.
+    // true = Manual Controls.
+    private var useManualControls by mutableStateOf(false)
 
     // Store the dimensions used for collisions.
     private var mazeWidth = 0f
@@ -74,11 +83,46 @@ class GameActivity : ComponentActivity(), SensorEventListener {
 
         // Display the game screen.
         setContent {
+
             GameScreen(
                 ballX = ballX,
                 ballY = ballY,
 
+                // Pass the selected movement mode to the Game Screen.
+                manualControls = useManualControls,
+
+                // Called when the player changes movement mode.
+                onControlModeChanged = { manual ->
+
+                    // Update the selected control mode.
+                    useManualControls = manual
+
+                    // Reset sensor timing and smoothing to prevent sudden movement.
+                    lastSensorTime = 0L
+                    smoothX = 0f
+                    smoothY = 0f
+
+                    // Ignore sensor updates in Manual Mode to avoid competing movement.
+                    sensorManager.unregisterListener(this)
+
+                    // Only reactivate the sensor in Tilt Mode.
+                    if (!manual && !isGamePaused &&
+                        lifecycle.currentState.isAtLeast(
+                            Lifecycle.State.RESUMED
+                        )
+                    ) {
+                        accelerometer?.let { sensor ->
+                            sensorManager.registerListener(
+                                this,
+                                sensor,
+                                SensorManager.SENSOR_DELAY_GAME
+                            )
+                        }
+                    }
+                },
+
                 onMazeSizeChanged = { width, height ->
+
                     // Update the dimensions used for collisions.
                     mazeWidth = width
                     mazeHeight = height
@@ -96,21 +140,31 @@ class GameActivity : ComponentActivity(), SensorEventListener {
                     isGamePaused = paused
 
                     if (paused) {
+
                         // Stop receiving sensor readings while paused.
                         sensorManager.unregisterListener(this)
+
                     } else {
+
                         // Reset sensor timing to avoid sudden movement.
                         lastSensorTime = 0L
                         smoothX = 0f
                         smoothY = 0f
 
                         // Start receiving accelerometer readings again.
-                        accelerometer?.let { sensor ->
-                            sensorManager.registerListener(
-                                this,
-                                sensor,
-                                SensorManager.SENSOR_DELAY_GAME
+                        // Manual Mode and a backgrounded Activity must not start the sensor.
+                        if (!useManualControls &&
+                            lifecycle.currentState.isAtLeast(
+                                Lifecycle.State.RESUMED
                             )
+                        ) {
+                            accelerometer?.let { sensor ->
+                                sensorManager.registerListener(
+                                    this,
+                                    sensor,
+                                    SensorManager.SENSOR_DELAY_GAME
+                                )
+                            }
                         }
                     }
                 },
@@ -128,7 +182,9 @@ class GameActivity : ComponentActivity(), SensorEventListener {
                     smoothY = 0f
                 },
 
-                onFinish = { seconds -> // Send the final time to ResultsActivity.
+                onFinish = { seconds ->
+
+                    // Send the final time to ResultsActivity.
                     val intent = Intent(
                         this,
                         ResultsActivity::class.java
@@ -159,7 +215,9 @@ class GameActivity : ComponentActivity(), SensorEventListener {
         smoothY = 0f
 
         // Start receiving accelerometer readings.
-        if (!isGamePaused) {
+        // Manual Mode uses only the directional buttons.
+        if (!isGamePaused && !useManualControls) {
+
             accelerometer?.let { sensor ->
                 sensorManager.registerListener(
                     this,
@@ -187,7 +245,8 @@ class GameActivity : ComponentActivity(), SensorEventListener {
         }
 
         // Ignore accelerometer data while the game is paused.
-        if (isGamePaused) {
+        // Also ignore it when Manual Controls are selected.
+        if (isGamePaused || useManualControls) {
             return
         }
 
@@ -311,10 +370,14 @@ class GameActivity : ComponentActivity(), SensorEventListener {
 }
 
 
+// GAME SCREEN
+
 @Composable // This composable draws the gameplay interface.
 fun GameScreen(
     ballX: Float,
     ballY: Float,
+    manualControls: Boolean,
+    onControlModeChanged: (Boolean) -> Unit,
     onMazeSizeChanged: (Float, Float) -> Unit,
     onMove: (Float, Float) -> Unit,
     onPauseChanged: (Boolean) -> Unit,
@@ -323,8 +386,7 @@ fun GameScreen(
     onExit: () -> Unit
 ) {
 
-
-// New style colors used throughout the Game Screen.
+    // New style colors used throughout the Game Screen.
     val forestGreen = Color(0xFF172C23)
     val templeGold = Color(0xFFE7C675)
     val parchment = Color(0xFFF4E9C8)
@@ -368,6 +430,48 @@ fun GameScreen(
     // Prevent the game from finishing more than once.
     var gameFinished by remember {
         mutableStateOf(false)
+    }
+
+    // Get the lifecycle of the current Android Activity.
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Observe when the Activity moves into the background.
+    DisposableEffect(lifecycleOwner) {
+
+        // Android notifies this observer about lifecycle changes.
+        val observer = LifecycleEventObserver { _, event ->
+
+            // Automatically pause when the Activity loses focus.
+            if (
+                event == Lifecycle.Event.ON_PAUSE &&
+                !isPaused &&
+                !gameFinished
+            ) {
+
+                // Record the moment when the game was paused.
+                val now = SystemClock.elapsedRealtime()
+                pausedAt = now
+
+                // Freeze the timer at the current elapsed time.
+                elapsedSeconds =
+                    (now - startTime - totalPausedTime)
+                        .coerceAtLeast(0L) / 1000.0
+
+                // Update the paused state.
+                isPaused = true
+
+                // Tell GameActivity to stop accelerometer movement.
+                onPauseChanged(true)
+            }
+        }
+
+        // Start observing lifecycle events.
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        // Remove the observer when the screen is destroyed.
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     // LaunchedEffect starts a new routine.
@@ -429,8 +533,10 @@ fun GameScreen(
             }
         }
     }
-// Provides a basic screen structure.
+
+    // Provides a basic screen structure.
     Scaffold(
+
         // Dark forest background.
         containerColor = forestGreen,
 
@@ -542,12 +648,54 @@ fun GameScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Allow the player to choose between Tilt and Manual Controls.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+
+                // TILT MODE button.
+                Button(
+                    onClick = {
+                        onControlModeChanged(false)
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor =
+                            if (!manualControls) templeGold else stoneGreen,
+                        contentColor =
+                            if (!manualControls) forestGreen else parchment
+                    )
+                ) {
+                    Text("TILT MODE")
+                }
+
+                // MANUAL MODE button.
+                Button(
+                    onClick = {
+                        onControlModeChanged(true)
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor =
+                            if (manualControls) templeGold else stoneGreen,
+                        contentColor =
+                            if (manualControls) forestGreen else parchment
+                    )
+                ) {
+                    Text("MANUAL MODE")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
             // UP button.
             Button(
                 onClick = {
                     // Reduce Y to move upwards.
                     onMove(0f, -0.03f)
                 },
+                enabled = manualControls,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = stoneGreen,
                     contentColor = parchment
@@ -558,6 +706,7 @@ fun GameScreen(
 
             // ROW arranges buttons horizontally.
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
@@ -567,6 +716,8 @@ fun GameScreen(
                         // Reduce X to move left.
                         onMove(-0.03f, 0f)
                     },
+                    enabled = manualControls,
+                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = stoneGreen,
                         contentColor = parchment
@@ -581,6 +732,8 @@ fun GameScreen(
                         // Increase Y to move down.
                         onMove(0f, 0.03f)
                     },
+                    enabled = manualControls,
+                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = stoneGreen,
                         contentColor = parchment
@@ -595,6 +748,8 @@ fun GameScreen(
                         // Increase X to move right.
                         onMove(0.03f, 0f)
                     },
+                    enabled = manualControls,
+                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = stoneGreen,
                         contentColor = parchment
@@ -712,4 +867,3 @@ fun GameScreen(
         }
     }
 }
-
