@@ -1,4 +1,3 @@
-
 // Sergio Alves Da Silva Student Number: 3139115
 package com.griffith.tiltmaze
 
@@ -654,7 +653,7 @@ fun GameScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
-                // TILT MODE button.
+                // TILT MODE Button.
                 Button(
                     onClick = {
                         onControlModeChanged(false)
@@ -670,7 +669,7 @@ fun GameScreen(
                     Text("TILT MODE")
                 }
 
-                // MANUAL MODE button.
+                // MANUAL MODE Button.
                 Button(
                     onClick = {
                         onControlModeChanged(true)

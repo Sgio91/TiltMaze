@@ -18,6 +18,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 
 // This is the first Activity launched when the app opens.
@@ -40,7 +44,7 @@ class MainActivity : ComponentActivity() {
                         this, GameActivity::class.java
                     )
 
-                    // Ask Android to open GameActivity(Not created yet).
+                    // Ask Android to open GameActivity.
                     startActivity(intent)
                 })
         }
@@ -226,91 +230,418 @@ fun MainMenuScreen(
         }
     }
 
-
-    // Instructions dialog.
-    // This block only runs when showInstructions is true.
+// Instructions dialog.
     if (showInstructions) {
 
-        AlertDialog(
-
-            // Close the dialog if the user taps outside it.
+        Dialog(
             onDismissRequest = {
                 showInstructions = false
-            },
+            }
+        ) {
 
-            // Dialog title.
-            title = {
-                Text("How to Play")
-            },
-
-            // Dialog message.
-            text = {
-                Text(
-                    "Guide the magical orb to the golden portal.\n\n" + "Tilt your phone to move the orb through " + "the ancient maze.\n\n" + "Avoid the stone walls and reach the " + "portal a quickly as possible.\n\n" + "Use PAUSE to stop the game and " + "Restart to begin again if you are not ready yet."
+            // Main dialog container.
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = forestGreen,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = templeGold
                 )
-            },
+            ) {
 
-            // Close button closes the dialog.
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showInstructions = false
-                    }) {
-                    Text("CLOSE")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+
+                    // Decorative golden header.
+                    Text(
+                        text = "────  ✦  ────",
+                        fontSize = 26.sp,
+                        color = templeGold
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Dialog title.
+                    Text(
+                        text = "HOW TO PLAY",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = templeGold
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Subtitle.
+                    Text(
+                        text = "The Ancient Maze Awaits",
+                        fontSize = 12.sp,
+                        color = templeGold
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Golden horizontal divider.
+                    HorizontalDivider(
+                        color = templeGold.copy(alpha = 0.4f),
+                        thickness = 1.dp
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    // Game instructions.
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+
+                        InstructionItem(
+                            symbol = "\u25C9",
+                            heading = "Your Quest",
+                            description = "Guide the magical orb to the golden portal.",
+                            gold = templeGold,
+                            textColor = parchment
+                        )
+
+                        InstructionItem(
+                            symbol = "\u25A3",
+                            heading = "Tilt to Move",
+                            description = "Tilt your phone to navigate through the ancient maze.",
+                            gold = templeGold,
+                            textColor = parchment
+                        )
+
+                        InstructionItem(
+                            symbol = "\u25F7",
+                            heading = "Beat the Clock",
+                            description = "Avoid the stone walls and reach the portal as quickly as possible.",
+                            gold = templeGold,
+                            textColor = parchment
+                        )
+
+                        InstructionItem(
+                            symbol = "\u2161",
+                            heading = "Control Your Adventure",
+                            description = "Pause the game or restart your journey at any time.",
+                            gold = templeGold,
+                            textColor = parchment
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    HorizontalDivider(
+                        color = templeGold.copy(alpha = 0.4f),
+                        thickness = 1.dp
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    // Golden Close button.
+                    Button(
+                        onClick = {
+                            showInstructions = false
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = templeGold,
+                            contentColor = forestGreen
+                        )
+                    ) {
+                        Text(
+                            text = "CLOSE",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-            })
+            }
+        }
     }
 
 
     // High scores dialog.
     if (showScores) {
 
-        AlertDialog(
-
+        Dialog(
             onDismissRequest = {
                 showScores = false
-            },
+            }
+        ) {
 
-            title = {
-                Text("Hall of Records")
-            },
+            // Main dialog container.
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = forestGreen,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = templeGold
+                )
+            ) {
 
-            text = {
-                // Display a message if the player has no saved scores.
-                if (highScores.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
 
-                    Text("No records yet. Complete the maze" +
-                    " to save your first time!")
+                    // Decorative golden header.
+                    Text(
+                        text = "\u2500\u2500\u2500\u2500  \u2726  \u2500\u2500\u2500\u2500",
+                        fontSize = 26.sp,
+                        color = templeGold
+                    )
 
-                } else {
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    // Display the five fastest completion times.
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                    // Dialog title.
+                    Text(
+                        text = "HALL OF RECORDS",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = templeGold,
+                        textAlign = TextAlign.Center
+                    )
 
-                        highScores.forEachIndexed { index, score ->
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                            Text(
-                                text = String.format(
-                                    java.util.Locale.US,
-                                    "%d. %.1f seconds",
-                                    index + 1,
-                                    score
+                    // Subtitle.
+                    Text(
+                        text = "Legends of the Ancient Maze",
+                        fontSize = 12.sp,
+                        color = templeGold,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    HorizontalDivider(
+                        color = templeGold.copy(alpha = 0.4f),
+                        thickness = 1.dp
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    // Display a message if no scores exist.
+                    if (highScores.isEmpty()) {
+
+                        Text(
+                            text = "\u2606",
+                            fontSize = 42.sp,
+                            color = templeGold
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = "No records yet",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = templeGold
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "Complete the maze to save your first time!",
+                            fontSize = 14.sp,
+                            color = parchment,
+                            textAlign = TextAlign.Center
+                        )
+
+                    } else {
+
+                        // Display the five fastest completion times.
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+
+                            highScores.sorted().take(5).forEachIndexed { index, score ->
+
+                                // Select a color based on the ranking.
+                                val rankColor = when (index) {
+                                    0 -> templeGold
+                                    1 -> Color(0xFFC0C0C0)
+                                    2 -> Color(0xFFCD9965)
+                                    else -> lightGreen
+                                }
+
+                                // Select a symbol based on the ranking.
+                                val rankSymbol = when (index) {
+                                    0 -> "\u2605"
+                                    1 -> "\u2605"
+                                    2 -> "\u2605"
+                                    else -> "\u2606"
+                                }
+
+                                // Select a name based on the ranking.
+                                val rankName = when (index) {
+                                    0 -> "Gold"
+                                    1 -> "Silver"
+                                    2 -> "Bronze"
+                                    else -> ""
+                                }
+
+                                // Display each individual record.
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+
+                                    // Ranking symbol.
+                                    Text(
+                                        text = rankSymbol,
+                                        fontSize = 22.sp,
+                                        color = rankColor,
+                                        modifier = Modifier.width(30.dp)
+                                    )
+
+                                    // Ranking number.
+                                    Text(
+                                        text = String.format(
+                                            java.util.Locale.US,
+                                            "%02d",
+                                            index + 1
+                                        ),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = rankColor
+                                    )
+
+                                    Spacer(modifier = Modifier.width(10.dp))
+
+                                    // Gold, Silver or Bronze.
+                                    Text(
+                                        text = rankName,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = rankColor
+                                    )
+
+                                    Spacer(modifier = Modifier.weight(1f))
+
+                                    // Completion time.
+                                    Text(
+                                        text = String.format(
+                                            java.util.Locale.US,
+                                            "%.1f seconds",
+                                            score
+                                        ),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = parchment
+                                    )
+                                }
+
+                                HorizontalDivider(
+                                    color = templeGold.copy(alpha = 0.2f),
+                                    thickness = 1.dp
                                 )
-                            )
+                            }
                         }
                     }
-                }
-            },
 
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showScores = false
-                    }) {
-                    Text("CLOSE")
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Decorative message.
+                    Text(
+                        text = "Every adventure leaves a legend.",
+                        fontSize = 12.sp,
+                        color = lightGreen,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    HorizontalDivider(
+                        color = templeGold.copy(alpha = 0.4f),
+                        thickness = 1.dp
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    // Golden Close button.
+                    Button(
+                        onClick = {
+                            showScores = false
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = templeGold,
+                            contentColor = forestGreen
+                        )
+                    ) {
+                        Text(
+                            text = "CLOSE",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
-            })
+            }
+        }
+    }
+}
+
+// Reusable component for each game instruction.
+@Composable
+fun InstructionItem(
+    symbol: String,
+    heading: String,
+    description: String,
+    gold: Color,
+    textColor: Color
+) {
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
+
+        // Decorative symbol.
+        Text(
+            text = symbol,
+            color = gold,
+            fontSize = 18.sp,
+            modifier = Modifier.width(26.dp)
+        )
+
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+
+            // Instruction heading.
+            Text(
+                text = heading,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = gold
+            )
+
+            Spacer(modifier = Modifier.height(5.dp))
+
+            // Instruction description.
+            Text(
+                text = description,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                color = textColor
+            )
+        }
     }
 }
